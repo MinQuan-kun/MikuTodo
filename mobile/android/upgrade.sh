@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 app=com.minquankun.todoapp
+trap 'adb logcat -d -b crash; adb logcat -d -s UpdaterTests; adb exec-out screencap -p > android-upgrade-last.png' EXIT
 tests=mobile/android/update-tests.apk
 tools="$ANDROID_HOME/build-tools/36.0.0"
 "$tools/apksigner" verify --print-certs "$tests" > android-test-cert.txt
