@@ -4,6 +4,7 @@ param(
     [string] $BuildTools = (Join-Path $Sdk 'build-tools/36.0.0'),
     [string] $Platform = (Join-Path $Sdk 'platforms/android-36/android.jar'),
     [switch] $Sign,
+    [string] $Manifest = "$PSScriptRoot/AndroidManifest.xml",
     [string] $KeyDir = "$env:LOCALAPPDATA/TodoApp/AndroidSigning"
 )
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $tools = (Resolve-Path $BuildTools).Path
 $android = (Resolve-Path $Platform).Path
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $work = New-Item -ItemType Directory -Path "$root/target/android/$([guid]::NewGuid())"
-$manifest = "$PSScriptRoot/AndroidManifest.xml"
+$manifest = (Resolve-Path $Manifest).Path
 $version = ([xml](Get-Content $manifest -Raw)).manifest.versionName
 $name = "TodoApp_${version}_android.apk"
 
@@ -22,8 +23,9 @@ Copy-Item "$root/desktop/src-tauri/icons/icon.png" "$work/res/drawable-nodpi/mik
 & "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
 & "$tools/aapt2" link -I $android --manifest $manifest --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
 & javac -encoding UTF-8 --release 8 -classpath $android -d "$work/classes" `
-    "$work/gen/com/minquankun/todoapp/R.java" "$PSScriptRoot/src/MainActivity.java"
+    "$work/gen/com/minquankun/todoapp/R.java" @(Get-ChildItem "$PSScriptRoot/src/*.java" | ForEach-Object FullName)
 & jar cf "$work/classes.jar" -C "$work/classes" .
+Copy-Item "$work/classes.jar" "$root/target/android/app-classes.jar"
 & java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib $android --output $work.FullName "$work/classes.jar"
 & jar u0f "$work/app.apk" -C $work.FullName classes.dex
 & "$tools/zipalign" -p 4 "$work/app.apk" "$work/aligned.apk"

@@ -6,7 +6,7 @@ capture() {
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$app"
 }
 trap 'adb logcat -d -b crash; adb shell svc wifi enable; adb shell svc data enable' EXIT
-adb install "$APK"
+adb install -r "$APK"
 adb shell svc wifi disable
 adb shell svc data disable
 sleep 3

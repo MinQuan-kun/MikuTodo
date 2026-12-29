@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="@color/surface" android:orientation="vertical">
+    <Button android:id="@+id/update_banner" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone"
+        android:textAllCaps="false" android:backgroundTint="#007970" android:textColor="#FFFFFF" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
     <WebView android:id="@+id/web" android:layout_width="match_parent"
         android:layout_height="match_parent" />
     <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
@@ -21,6 +25,11 @@
             <Button android:id="@+id/retry" android:layout_width="164dp" android:layout_height="56dp"
                 android:layout_marginTop="20dp" android:backgroundTint="#007970" android:textColor="#FFFFFF"
                 android:textAllCaps="false" android:text="Thử lại" />
+            <Button android:id="@+id/offline_update" android:layout_width="wrap_content"
+                android:layout_height="56dp" android:layout_marginTop="8dp"
+                android:textAllCaps="false" android:text="Kiểm tra cập nhật" />
         </LinearLayout>
     </ScrollView>
-</FrameLayout>
+    <include layout="@layout/update" />
+    </FrameLayout>
+</LinearLayout>

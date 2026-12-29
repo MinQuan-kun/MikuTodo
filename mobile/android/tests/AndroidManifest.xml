@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.minquankun.todoapp.tests" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:label="Miku Todo update tests" android:testOnly="true" />
+    <instrumentation android:name="com.minquankun.todoapp.Seed"
+        android:targetPackage="com.minquankun.todoapp" />
+    <instrumentation android:name="com.minquankun.todoapp.UpdaterTests"
+        android:targetPackage="com.minquankun.todoapp" />
+</manifest>

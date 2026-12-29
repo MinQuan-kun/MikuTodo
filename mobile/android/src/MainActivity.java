@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private View error;
     private ProgressBar progress;
+    private AndroidUpdates updates;
 
     private static boolean isApp(Uri url) {
         return "https".equals(url.getScheme()) && HOME.getEncodedAuthority().equals(url.getEncodedAuthority());
@@ -38,6 +39,7 @@ public final class MainActivity extends Activity {
         web = findViewById(R.id.web);
         error = findViewById(R.id.error);
         progress = findViewById(R.id.progress);
+        updates = new AndroidUpdates(this);
         findViewById(R.id.retry).setOnClickListener(v -> loadHome());
 
         if (Build.VERSION.SDK_INT >= 35) {
@@ -60,7 +62,7 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " MikuTodoAndroid");
+        settings.setUserAgentString(settings.getUserAgentString() + " MikuTodoAndroid/" + updates.version());
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView view, int value) {
@@ -71,6 +73,10 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                if (isApp(url) && "/android/update".equals(url.getPath()) && request.isForMainFrame()) {
+                    updates.open();
+                    return true;
+                }
                 if (isApp(url)) return false;
                 if (request.isForMainFrame() && request.hasGesture() && "https".equals(url.getScheme())) {
                     try {
@@ -120,6 +126,7 @@ public final class MainActivity extends Activity {
     }
 
     private void back() {
+        if (updates.close()) return;
         if (!web.isShown()) {
             finish();
             return;
@@ -138,6 +145,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() { back(); }
 
     @Override protected void onPause() {
+        updates.pause();
         web.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
@@ -146,9 +154,11 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
+        updates.resume();
     }
 
     @Override protected void onDestroy() {
+        updates.destroy();
         ((android.view.ViewGroup) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();

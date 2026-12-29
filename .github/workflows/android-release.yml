@@ -25,7 +25,7 @@ jobs:
           set -eu
           tools="$ANDROID_HOME/build-tools/36.0.0"
           version=${GITHUB_REF_NAME#android-v}
-          [[ "$version" =~ ^[0-9]+.[0-9]+.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           apk="mobile/android/TodoApp_${version}_android.apk"
           "$tools/apksigner" verify --print-certs "$apk" > cert.txt
           grep -Fx 'Signer #1 certificate SHA-256 digest: 956a3a2ad30b8ffe71eb0d0f43488f7ddf68100cbfa4ef6eb0ec0567f9f9688c' cert.txt
@@ -37,14 +37,16 @@ jobs:
       - name: Enable emulator acceleration
         if: github.ref_type == 'tag'
         run: sudo chmod 666 /dev/kvm
-      - name: Install and launch on Android 15
+      - name: Verify upgrade, data preservation and installer on Android 15
         if: github.ref_type == 'tag'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          script: bash mobile/android/smoke.sh
+          script: |
+            bash mobile/android/upgrade.sh
+            bash mobile/android/smoke.sh
       - name: Save emulator screenshots
         if: always() && github.ref_type == 'tag'
         uses: actions/upload-artifact@v4

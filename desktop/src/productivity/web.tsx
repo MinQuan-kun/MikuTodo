@@ -3,6 +3,7 @@ import Workspace from "./Workspace";
 import type { Store } from "./model";
 import type { Task, WorkspaceSnapshot, AiSettings } from "../types/todo";
 import "./theme.css";
+import { RefreshCw } from "lucide-react";
 const keyName = "todoapp_custom_gemini_key_v1",
   modeName = "todoapp_gemini_mode_v1";
 async function request(
@@ -124,6 +125,14 @@ async function mount() {
       user={user}
       initial={initial}
       account={() => location.assign("/account")}
+      maintenance={
+        /MikuTodoAndroid\/[0-9]/.test(navigator.userAgent) ? (
+          <button onClick={() => location.assign("/android/update")}>
+            <RefreshCw />
+            Kiểm tra cập nhật
+          </button>
+        ) : null
+      }
       logout={() => {
         const f = document.createElement("form");
         f.action = "/logout";
