@@ -36,8 +36,11 @@ public final class Seed extends Instrumentation {
                 web.setWebViewClient(new WebViewClient() {
                     @Override public void onPageFinished(WebView view, String url) {
                         view.evaluateJavascript("localStorage.setItem('upgrade_test', 'keep-me')", value -> {
-                            view.destroy();
-                            done.countDown();
+                            // Chromium batches localStorage disk commits. Keep the renderer alive until it flushes.
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                                view.destroy();
+                                done.countDown();
+                            }, 6500);
                         });
                     }
                 });

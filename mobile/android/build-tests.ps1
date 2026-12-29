@@ -2,18 +2,23 @@ param(
     [string] $Sdk = $env:ANDROID_HOME,
     [string] $BuildTools = (Join-Path $Sdk 'build-tools/36.0.0'),
     [string] $Platform = (Join-Path $Sdk 'platforms/android-36/android.jar'),
-    [string] $KeyDir = "$env:LOCALAPPDATA/TodoApp/AndroidSigning"
+    [string] $KeyDir = "$env:LOCALAPPDATA/TodoApp/AndroidSigning",
+    [switch] $ReuseFixtures
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $tools = (Resolve-Path $BuildTools).Path
 $android = (Resolve-Path $Platform).Path
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
+$previous = Get-ChildItem "$root/target/android" -Directory -Filter 'tests-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 $work = New-Item -ItemType Directory "$root/target/android/tests-$([guid]::NewGuid())"
 New-Item -ItemType Directory "$work/assets", "$work/classes" | Out-Null
 $sdkArgs = @{ Sdk = $Sdk; BuildTools = $tools; Platform = $android; KeyDir = $KeyDir }
 
 # A newer APK, signed with the actual app key, is used only as an installation fixture.
+if ($ReuseFixtures) {
+    Copy-Item "$previous/assets/*.apk" "$work/assets"
+} else {
 $manifest = (Get-Content "$PSScriptRoot/AndroidManifest.xml" -Raw).Replace('versionCode="30103"', 'versionCode="30104"').Replace('versionName="3.1.3"', 'versionName="3.1.4"')
 Set-Content "$work/fixture.xml" $manifest -Encoding utf8
 & "$PSScriptRoot/build.ps1" @sdkArgs -Manifest "$work/fixture.xml" -Sign
@@ -27,6 +32,7 @@ if ((Get-FileHash "$work/assets/old.apk").Hash -ne 'FD1EFD7CE7A2FDB825E28BF02A1E
     throw 'Unexpected original Android release'
 }
 & "$PSScriptRoot/build.ps1" @sdkArgs -Sign
+}
 & "$tools/aapt2" link -I $android --manifest "$PSScriptRoot/tests/AndroidManifest.xml" -A "$work/assets" -o "$work/tests.apk"
 & javac -encoding UTF-8 --release 8 -classpath "$android$([IO.Path]::PathSeparator)$root/target/android/app-classes.jar" `
     -d "$work/classes" @(Get-ChildItem "$PSScriptRoot/tests/*.java" | ForEach-Object FullName)
