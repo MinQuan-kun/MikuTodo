@@ -34,6 +34,14 @@ public final class UpdaterTests extends Instrumentation {
         assertions++;
     }
 
+    private void onUi(Runnable task) {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        runOnMainSync(() -> {
+            try { task.run(); } catch (Throwable error) { failure.set(error); }
+        });
+        if (failure.get() != null) throw new AssertionError("UI test failed", failure.get());
+    }
+
     private Object field(Object object, String name) throws Exception {
         Field field = object.getClass().getDeclaredField(name);
         field.setAccessible(true);
@@ -83,7 +91,7 @@ public final class UpdaterTests extends Instrumentation {
             require(CookieManager.getInstance().getCookie(Seed.ORIGIN).contains("upgrade_test=keep-me"), "Lost session cookie");
             CountDownLatch storage = new CountDownLatch(1);
             AtomicReference<String> stored = new AtomicReference<>();
-            runOnMainSync(() -> {
+            onUi(() -> {
                 WebView web = new WebView(getTargetContext());
                 web.getSettings().setJavaScriptEnabled(true);
                 web.getSettings().setDomStorageEnabled(true);
@@ -103,7 +111,7 @@ public final class UpdaterTests extends Instrumentation {
                 .setClassName(getTargetContext(), "com.minquankun.todoapp.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             AndroidUpdates updater = (AndroidUpdates) field(app, "updates");
-            runOnMainSync(updater::pause);
+            onUi(updater::pause);
             require("3.1.3".equals(updater.version()), "Unexpected app version");
             require(!UpdateFileProvider.apk(app).exists(), "Obsolete installer retained");
             require(UpdateRelease.compare("3.10.0", "3.9.9") > 0, "Version comparison is lexical");
@@ -143,7 +151,7 @@ public final class UpdaterTests extends Instrumentation {
                 app.getContentResolver().openFileDescriptor(UpdateFileProvider.URI.buildUpon().path("/../secret").build(), "r");
                 throw new AssertionError("Provider allows traversal");
             } catch (IllegalArgumentException expected) { assertions++; }
-            runOnMainSync(() -> {
+            onUi(() -> {
                 updater.resume();
                 updater.found(release, true);
                 try {
@@ -151,6 +159,9 @@ public final class UpdaterTests extends Instrumentation {
                     require(notice != null && notice.isShowing(), "Missing update notification");
                     notice.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
                 } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            waitForIdleSync();
+            onUi(() -> {
                 require(app.findViewById(R.id.update_panel).isShown(), "Notification does not open update screen");
                 require(((Button) app.findViewById(R.id.update_action)).getText().toString()
                     .contains("Tải và cài"), "Missing download button");
@@ -163,7 +174,7 @@ public final class UpdaterTests extends Instrumentation {
             Field ready = updater.getClass().getDeclaredField("ready");
             ready.setAccessible(true);
             ready.set(updater, true);
-            runOnMainSync(() -> app.findViewById(R.id.update_action).performClick());
+            onUi(() -> app.findViewById(R.id.update_action).performClick());
             result.putString("stream", "PASS " + assertions + " update and data-preservation assertions\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
